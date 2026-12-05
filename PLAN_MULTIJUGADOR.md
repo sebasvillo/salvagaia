@@ -18,8 +18,37 @@ Hoy todo está a la vista. En cooperativo, la niebla crea tensión y conversaci�
 - **Ves** tu región y un radio alrededor de tus edificios y ciudades. **Lo explorado** queda atenuado (terreno que recuerdas, no el estado de hoy). **Lo desconocido** está oculto.
 - **Siempre es público** (el equipo comparte el destino): temperatura, emisiones, Vida, Esperanza, año y eventos globales.
 - **Es privado**: qué construyó cada compañero y en qué nivel, mientras esté fuera de tu visión. Las trampas ya se esconden por diseño; ahora también las esconde la distancia.
-- **Acciones que usan la niebla:** *compartir visión* con un compañero (cuesta un poco de Esperanza), *enviar recursos* (comercio entre jugadores), *ping* sobre el mapa y mensajes predefinidos (sin chat libre al inicio: evita moderación).
+- **Acciones que usan la niebla:** *compartir visión* con un compañero (cuesta un poco de Esperanza), *enviar recursos* (comercio entre jugadores), *ping* sobre el mapa y **chat libre** (§1d).
 - Estilo visual: la niebla va con el tramado riso que ya usa el lado de noche del planeta. No hace falta un efecto nuevo.
+
+### 1b. La niebla se despeja con el progreso (decisión de Sebas)
+Se empieza con una región al azar y poca vista. La niebla se va abriendo así:
+- **Expandirte:** cada celda que construyes o reclamas abre un anillo de visión alrededor.
+- **Edificios de visión:** ciertas soluciones dan más radio (por ejemplo, **monitoreo satelital de la tierra, agricultura de precisión, redes inteligentes, observatorios de biodiversidad**). Van en las eras 2 y 3, y premian la ciencia: la visión es un efecto de juego más de cada solución, en `data/soluciones.json` (`juego.vision`).
+- **Era y año:** al desbloquear una era nueva aumenta el radio base. En la era 4 o 5 se ve **casi todo el mapa**.
+- **Compartir visión** con un compañero (cuesta Esperanza) suma su radio al tuyo.
+- Lo explorado queda atenuado; el estado actual solo se ve dentro de la visión.
+- **Efecto buscado:** la partida empieza como exploración e incertidumbre y termina como un planeta entero que se salva (o no) a la vista de todos. Los parámetros (radio por solución y por era) salen de las pruebas de bots.
+
+### 1c. ELO por persona (decisión de Sebas)
+Como en ajedrez, entre mejor eres, más difícil te la ponen. En un juego cooperativo hay que cuidar cuatro cosas:
+- **Qué se mide:** un resultado de la partida (victoria, año de victoria, pico de temperatura) frente a la **dificultad esperada** de esa sala. El ELO es **por persona**, no por equipo.
+- **"Más difícil":** la sala sube la dificultad (TCRE, tendencia, eventos) según el **ELO promedio** de quienes juegan. El emparejamiento rápido junta ELO parecidos.
+- **Medallas individuales** (más Vida aportada, diversidad, ayuda a otros) para que el aporte propio cuente y no solo el del equipo.
+- **Anti-trampas:** sin cuenta, el ELO vive en el dispositivo y no sirve de tabla global confiable. **Para la tabla por persona hace falta identidad** (cuenta opcional con correo o Google, con Convex Auth) y que el servidor calcule el puntaje desde el registro de acciones (§2). El ELO sin cuenta puede ser solo local. A decidir.
+- Hay que decidir el ELO inicial, las partidas con bots (no cuentan o cuentan menos) y la inactividad.
+
+### 1d. Chat libre (decisión de Sebas)
+- Chat de la sala en tiempo real, más pings en el mapa.
+- **Sin moderación** en el MVP, pero con un mínimo: silenciar a un jugador, un botón de reportar (guarda el mensaje), límite de ritmo contra el spam y un filtro opcional de groserías en `es.json` y `en.json`. **Ojo antes de publicar con Drawdown:** una marca conocida suele exigir moderación, y las tiendas de apps también (Google Play y App Store piden reportar y bloquear en chat entre usuarios).
+- La niebla aplica al chat de forma natural: lo que cuentas de tu región es lo que los demás saben de ella.
+
+### 1e. Incentivar partidas de más de dos jugadores
+El 1v1 se mantiene, pero las salas grandes tienen que ser mejores:
+- **Seis jugadores, un continente cada uno:** África, Asia, Europa, Norteamérica, Sudamérica, Oceanía (usando `region` de las celdas). Es la sala "Planeta completo".
+- **Bonus de equipo:** con más jugadores, más soluciones se abren y el comercio entre regiones se abarata. La **justicia** (el Gini por regiones) premia el reparto entre continentes.
+- Más ELO en salas grandes que ganan, y la lista de salas abiertas destaca las que casi se llenan.
+- Con 2 o 3 jugadores, cada uno recibe **varias regiones** para que el mapa no quede vacío.
 
 ## 2. Regla de oro: el servidor manda
 - El cliente **solo envía intenciones** ("construir X en la celda Y"). El servidor las valida con las mismas funciones de `src/sim/` y devuelve el resultado.
@@ -51,7 +80,7 @@ Consecuencias que hay que resolver (están en las preguntas, §8):
 - `jugadores`: sala, token del dispositivo, nombre, color, regiones, `Jugador`, celdas exploradas, listo.
 - `acciones`: registro ordenado (sala, año, jugador, acción, resultado).
 - `informes`: el resumen de cada año (público) para la tarjeta del año.
-- `senales`: pings y mensajes predefinidos.
+- `mensajes`: chat de la sala y pings; `elo`: puntuación por persona (§1c).
 
 **Funciones**
 - `crearSala(tamaño, visibilidad, modo, duración)`, `unirse(código)`, `listarSalasAbiertas` (consulta en vivo de las públicas que aún tienen cupo, filtrable por tamaño, modo y duración), `emparejar(tamaño, modo, duración)` ("Jugar ya": te mete en una sala pública compatible con cupo o crea una, y arranca sola al llenarse o a los 30 s con bots), `empezar`, `rellenarConBots` (los huecos los llena `bot.ts`: así una partida de 3 minutos se juega a solas o con un amigo).
@@ -66,7 +95,7 @@ Consecuencias que hay que resolver (están en las preguntas, §8):
 ## 5. Modos de partida (la clave del "muy fácil")
 | | Rápida (~3 min) | Estándar (~1 h) |
 |---|---|---|
-| Años por turno | 5 (simula 5 años por vez) | 1 |
+| Años por turno | 2 o 3 (a decidir con bots; menos salto que 5) | 1 |
 | Tiempo por turno | 20 s, en vivo | libre o 24 h por turno (asíncrono) |
 | Arranque | eras 1 y 2 abiertas, recursos extra | como hoy |
 | Guía | sin guía, con una sola ayuda | la guía de Ceiba |
@@ -92,22 +121,42 @@ El orden hace que las fases 1 y 2 se puedan hacer y probar **sin servidor**, y l
 - **GitHub Pages también funcionaría** (hoy ya publica ahí). Un solo detalle: la URL de Convex y su clave pública van como variables de entorno del build.
 - **Recomendación:** Cloudflare Pages para producción, o seguir en GitHub Pages hasta tener dominio. Vercel solo si quieres las vistas previas.
 
-## 8. Preguntas para Sebas
-1. **Nombre.** "Drawdown" es el nombre de Project Drawdown. Antes de usarlo en público, pregúntales en el correo si pueden permitirlo o si prefieres un nombre propio ("... basado en Project Drawdown"). Hasta entonces, nombre de trabajo.
-2. **Licencia y datos.** El repo ya incluye datos derivados de Drawdown (`raw_drawdown.txt`, `soluciones.json`). **Revisar sus condiciones de uso antes de abrir el código** y separar licencias: el código (MIT, o AGPL si quieres que las copias queden abiertas) y los datos (los términos de Drawdown). Pide su visto bueno por escrito en el correo.
-3. **Regiones.** ¿Cada jugador recibe una región al azar, la elige, o empieza con un puñado de celdas y se expande como en Polytopia? Propuesta MVP: regiones asignadas, y se puede construir una celda más allá de la propia.
-4. **Recursos.** ¿Cada jugador tiene su energía y materiales (propuesta) o hay una reserva común?
-5. **Vida y Esperanza.** ¿Del equipo (propuesta) o de cada región? Si son del equipo, un jugador que construye trampas arrastra a todos, lo cual es buen drama.
-6. **Políticas.** ¿Se votan, o las paga cualquiera con su Esperanza?
-7. **Puntaje.** Puntaje del equipo, más medallas individuales (más Vida aportada, más diversidad, más ayuda a otros). ¿Hay tabla global por equipos?
-8. **Victoria en la partida rápida.** ¿Misma meta acelerada, o una meta más corta?
-9. **Mensajes.** ¿Solo pings y frases predefinidas al inicio (propuesta)? Un chat libre exige moderación.
-10. **Jugadores.** Decidido: máximo 6, salas de 2 a 6. Falta decidir si entran por enlace sin cuenta (propuesta) y si el "Jugar ya" completa con bots tras 30 s (propuesta) o espera sin bots.
-11. **Balance por tamaño.** Cada tamaño (2 a 6) necesita su propia escala de costos y saturación (§3). Propuesta: una fórmula en `data/parametros.json` calibrada con el bot para N=2..6, no seis tablas.
+## 8. Decisiones de Sebas (5 dic 2026) y lo que queda abierto
+| # | Tema | Decisión |
+|---|---|---|
+| 1 | Nombre y alianza | **Drawdown, The Game.** En el correo se propone la alianza: que **Project Drawdown lo publique**. Hasta que respondan, nombre de trabajo. |
+| 2 | Licencia | Revisada por Claude, ver §10. |
+| 3 | Regiones y niebla | Cada jugador recibe **una región al azar**. La niebla **se despeja con el progreso** (§1b): al terminar la partida se ve todo o casi todo el mapa. |
+| 4 | Recursos | **Cada jugador tiene los suyos.** |
+| 5 | Vida y Esperanza | **Del equipo.** |
+| 6 | Políticas | **Las paga cada jugador** con su Esperanza (que es del equipo: una política cara de uno le cuesta al grupo, así que es un tema de conversación). |
+| 7 | Puntaje | **ELO por persona** (§1c), sin tabla global por equipos. |
+| 8 | Partida rápida | **Misma victoria, acelerada, pero con menos salto que 5 años por turno.** Se decide con pruebas de bots (§5). |
+| 9 | Chat | **Libre.** Sin moderación en el MVP (§1d). |
+| 10 | Entrada | **Sin cuenta**; los huecos se **completan con bots**. |
+| 11 | Balance por tamaño | Una **fórmula** en `data/parametros.json` calibrada con bots para N = 2 a 6. |
+| 12 | GitHub | Ya funciona (push a `claude/plan-multijugador`). |
+
+**Abierto todavía**
+- Cómo se despeja exactamente la niebla (los valores de §1b salen de las pruebas).
+- La fórmula del ELO con equipos cooperativos (§1c).
+- Cuántos años por turno en la partida rápida (§5).
 
 ## 9. Primer prompt para mañana (Claude Code, en tu computador)
 > Lee `PLAN_MULTIJUGADOR.md`, `CLAUDE.md` y `src/sim/juego.ts`. Haz la **fase 1**: parte `Estado` en `Mundo` y `Jugador` según §3, deja el solitario como una sala de 1 jugador, migra las partidas guardadas a `version: 2`, mantén los 15 tests en verde y añade tests para 2, 4 y 6 jugadores. Corre `npm run balance` con bots para N=1 a 6 y dime qué hay que escalar. No toques la interfaz ni Convex todavía. Actualiza `PROGRESO.md`.
 
-## 10. Pendiente de esta sesión
-- La sesión **no pudo hacer push** a `sebasvillo/salvagaia`: falta instalar la app de Claude en GitHub (https://github.com/apps/claude/installations/select_target). Este archivo vive solo aquí; cópialo a la raíz del repo.
+## 10. Licencia y datos (revisado por Claude el 5 dic 2026)
+Fuente: [Terms of Use de Project Drawdown](https://drawdown.org/terms-of-use), [FAQ](https://drawdown.org/about/faqs) y las páginas del [Explorer](https://drawdown.org/explorer/deploy-distributed-solar-pv). **No soy abogado: esto es lo que se lee en las páginas, y un abogado o Drawdown tienen que confirmarlo.**
+- **Los datos no son de Drawdown por completo.** Cada solución cita su fuente con su propia licencia: por ejemplo, la solar distribuida lista CC BY 4.0 de la IEA y la eólica terrestre lista Copyright de IRENA. Hay que mirar la licencia de **cada una de las 166 páginas**, no una sola.
+- **Los materiales propios de Drawdown** tienen derechos de autor de Project Drawdown. Se permite usar y compartir sin alterar, con atribución, **con fines educativos**.
+- **Los términos prohíben copiar una parte significativa del contenido** y exigen permiso escrito para usos fuera del servicio. El juego ya tiene los nombres, potenciales y costos de las 166 soluciones transcritos de la página (`data/README_datos.md`), y las fichas y textos de las soluciones. **Esto es lo más delicado para publicarlo en abierto.**
+- **Las marcas** "Project Drawdown®" y "Drawdown®" son registradas. Por eso el nombre "Drawdown, The Game" **solo debe usarse con su permiso por escrito** (o como publicado por ellos).
+- **Qué hacer:**
+  1. El correo debe pedir un **acuerdo escrito** que cubra: uso de nombre y logo, uso de los datos del Explorer y de sus textos, quién publica y cobra, y el crédito al creador.
+  2. **Antes de abrir el repo:** no subir `data/raw_drawdown.txt` ni `soluciones.json` con datos de Drawdown a un repo público sin su permiso. Separar en el repo **el código (open source)** de **los datos de Drawdown (bajo su acuerdo)**. El repo hoy es público: conviene revisar qué ya quedó expuesto.
+  3. Para los datos con licencia abierta (IEA CC BY 4.0, etc.), guardar la licencia y la atribución de cada uno en `data/` (un archivo `ATRIBUCIONES.md`).
+  4. El código propio: MIT, o AGPL si se quiere que las copias queden abiertas. Que el crédito al creador vaya en `LICENSE` y en la pantalla de créditos del juego.
+
+## 11. Pendiente de esta sesión
+- El push a la rama `claude/plan-multijugador` ya funciona.
 - No se tocó `PROGRESO.md` ni código.
